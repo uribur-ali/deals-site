@@ -1,0 +1,59 @@
+name: Build and publish site
+
+on:
+  push:
+    branches: [main]
+    paths: ["links.txt", "site/index.html", "tools/**", ".github/workflows/publish.yml"]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Offline self-test
+        run: python tools/test_offline.py
+      - name: Build products.json
+        env:
+          AE_APP_KEY: ${{ secrets.AE_APP_KEY }}
+          AE_APP_SECRET: ${{ secrets.AE_APP_SECRET }}
+          AE_TRACKING_ID: ${{ secrets.AE_TRACKING_ID }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            python tools/build_products.py --refresh
+          else
+            python tools/build_products.py
+          fi
+      - name: Save products.json
+        run: |
+          git config user.name "site-bot"
+          git config user.email "site-bot@users.noreply.github.com"
+          git add site/products.json
+          git diff --cached --quiet || git commit -m "Update products [skip ci]" && git push || true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
