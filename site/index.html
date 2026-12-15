@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מציאות מהרשת</title>
+<meta name="description" content="מוצרים נבחרים במחירים טובים, עם קישורים ישירים לרכישה.">
+<style>
+  :root {
+    --bg: #faf8f5; --card: #ffffff; --ink: #1f2430; --muted: #6b7280;
+    --line: #e8e3da; --accent: #e8590c; --accent-ink: #ffffff; --ok: #2b8a3e;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", "Arial Hebrew", Arial, sans-serif;
+    line-height: 1.5;
+  }
+  .strip { background: #fff4e6; border-bottom: 1px solid #ffd8a8; font-size: 13px; padding: 8px 16px; text-align: center; color: #7a4a00; }
+  header { max-width: 1100px; margin: 0 auto; padding: 28px 16px 8px; }
+  h1 { margin: 0; font-size: clamp(26px, 5vw, 38px); letter-spacing: -0.5px; }
+  .tag { margin: 6px 0 0; color: var(--muted); font-size: 16px; }
+  .tools { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; gap: 12px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input[type=search], select {
+    font: inherit; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink);
+  }
+  input[type=search] { flex: 1 1 240px; min-width: 0; }
+  input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 3px solid #ffa94d; outline-offset: 2px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { font: inherit; font-size: 14px; border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+  .chip[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  main { max-width: 1100px; margin: 0 auto; padding: 0 16px 40px; }
+  .count { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(31,36,48,.09); }
+  .pic { position: relative; aspect-ratio: 1; background: #f1ede6; }
+  .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .badge { position: absolute; top: 10px; inset-inline-start: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 13px; padding: 3px 9px; border-radius: 999px; }
+  .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .cat { font-size: 12px; color: var(--muted); }
+  .title { font-size: 15px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 3em; }
+  .meta { font-size: 13px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+  .price { display: flex; align-items: baseline; gap: 8px; margin-top: auto; }
+  .now { font-size: 22px; font-weight: 800; }
+  .was { font-size: 14px; color: var(--muted); text-decoration: line-through; }
+  .buy { display: block; text-align: center; text-decoration: none; background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 11px; border-radius: 10px; }
+  .buy:hover { background: #d9480f; }
+  .empty { text-align: center; color: var(--muted); padding: 60px 16px; border: 2px dashed var(--line); border-radius: var(--radius); }
+  footer { max-width: 1100px; margin: 0 auto; padding: 24px 16px 40px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+  @media (max-width: 480px) { .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } .now { font-size: 18px; } .title { font-size: 14px; } }
+</style>
+</head>
+<body>
+
+<div class="strip" id="disclosure-top"></div>
+
+<header>
+  <h1 id="site-name"></h1>
+  <p class="tag" id="site-tag"></p>
+</header>
+
+<section class="tools" aria-label="חיפוש וסינון">
+  <div class="row">
+    <input type="search" id="q" placeholder="חיפוש מוצר…" aria-label="חיפוש מוצר">
+    <select id="sort" aria-label="מיון">
+      <option value="new">החדשים ביותר</option>
+      <option value="low">מחיר: מהנמוך לגבוה</option>
+      <option value="high">מחיר: מהגבוה לנמוך</option>
+      <option value="disc">הנחה גדולה ביותר</option>
+    </select>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="קטגוריות"></div>
+</section>
+
+<main>
+  <p class="count" id="count" aria-live="polite"></p>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden></div>
+</main>
+
+<footer id="disclosure-bottom"></footer>
+
+<script>
+/* ===== הגדרות: אפשר לשנות כאן ===== */
+const CONFIG = {
+  siteName: "מציאות מהרשת",
+  tagline: "מוצרים נבחרים במחירים טובים, עם קישור ישיר לרכישה.",
+  disclosure: "האתר משתתף בתוכנית השותפים של AliExpress. כשקונים דרך הקישורים כאן ייתכן שאקבל עמלה, ללא עלות נוספת עבורכם.",
+  footerNote: "המחירים, המלאי והמשלוח נקבעים על ידי האתר המוכר ועשויים להשתנות. האתר אינו המוכר ואינו אחראי על העסקה.",
+  dataFile: "products.json"
+};
+/* ================================== */
+
+const $ = id => document.getElementById(id);
+let products = [], activeCat = "";
+
+document.title = CONFIG.siteName;
+$("site-name").textContent = CONFIG.siteName;
+$("site-tag").textContent = CONFIG.tagline;
+$("disclosure-top").textContent = CONFIG.disclosure;
+$("disclosure-bottom").textContent = CONFIG.disclosure + " " + CONFIG.footerNote;
+
+const SYMBOL = { USD: "$", ILS: "₪", EUR: "€", GBP: "£" };
+function money(v, cur) {
+  if (v == null) return "";
+  const s = SYMBOL[cur] || "";
+  return s ? s + v.toFixed(2) : v.toFixed(2) + (cur ? " " + cur : "");
+}
+function discountPct(p) {
+  if (p.original_price && p.price) return Math.round((1 - p.price / p.original_price) * 100);
+  const m = String(p.discount || "").match(/(\d+)/);
+  return m ? parseInt(m[1], 10) : 0;
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function card(p) {
+  const c = el("article", "card");
+  const pic = el("div", "pic");
+  const img = el("img");
+  img.src = p.image; img.alt = p.title; img.loading = "lazy"; img.decoding = "async";
+  img.onerror = () => { img.style.display = "none"; };
+  pic.append(img);
+  const d = discountPct(p);
+  if (d > 0) pic.append(el("span", "badge", "\u200E-" + d + "%"));
+  const body = el("div", "body");
+  if (p.category) body.append(el("div", "cat", p.category));
+  body.append(el("div", "title", p.title));
+  const meta = el("div", "meta");
+  if (p.rating) meta.append(el("span", "", "★ " + p.rating));
+  if (p.orders) meta.append(el("span", "", p.orders + " הזמנות"));
+  if (meta.children.length) body.append(meta);
+  const price = el("div", "price");
+  price.append(el("span", "now", money(p.price, p.currency)));
+  if (p.original_price) price.append(el("span", "was", money(p.original_price, p.currency)));
+  body.append(price);
+  const a = el("a", "buy", "לצפייה ורכישה");
+  a.href = p.url; a.target = "_blank";
+  a.rel = "sponsored nofollow noopener noreferrer";
+  body.append(a);
+  c.append(pic, body);
+  return c;
+}
+
+function render() {
+  const q = $("q").value.trim().toLowerCase();
+  let list = products.filter(p =>
+    (!activeCat || p.category === activeCat) &&
+    (!q || (p.title + " " + (p.title_orig || "") + " " + (p.category || "")).toLowerCase().includes(q)));
+  const s = $("sort").value;
+  if (s === "low") list.sort((a, b) => (a.price ?? 1e9) - (b.price ?? 1e9));
+  else if (s === "high") list.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+  else if (s === "disc") list.sort((a, b) => discountPct(b) - discountPct(a));
+  else list.sort((a, b) => (b.added || "").localeCompare(a.added || ""));
+  const grid = $("grid");
+  grid.replaceChildren(...list.map(card));
+  $("count").textContent = list.length ? list.length + " מוצרים" : "";
+  const empty = $("empty");
+  if (!list.length) {
+    empty.hidden = false;
+    empty.textContent = products.length ? "לא נמצאו מוצרים שמתאימים לחיפוש." : "עוד אין מוצרים באתר. בקרוב!";
+  } else empty.hidden = true;
+}
+
+function buildChips() {
+  const cats = [...new Set(products.map(p => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "he"));
+  const box = $("chips");
+  box.replaceChildren();
+  if (cats.length < 2) return;
+  for (const name of ["", ...cats]) {
+    const b = el("button", "chip", name || "הכל");
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(name === activeCat));
+    b.onclick = () => { activeCat = name; buildChips(); render(); };
+    box.append(b);
+  }
+}
+
+$("q").addEventListener("input", render);
+$("sort").addEventListener("change", render);
+
+fetch(CONFIG.dataFile, { cache: "no-cache" })
+  .then(r => r.ok ? r.json() : [])
+  .catch(() => [])
+  .then(data => { products = Array.isArray(data) ? data : []; buildChips(); render(); });
+</script>
+</body>
+</html>
